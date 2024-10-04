@@ -14,7 +14,7 @@ const config = {
   password: "news24@fc23",
   server: "111.93.56.202",
   port: 1433,
-  database: "ELECTION_2024_N24",
+  database: "JKHR_ELEC2024",
   options: {
     encrypt: false,
     trustServerCertificate: true,
@@ -30,26 +30,23 @@ const db = new sqlite3.Database("election_2024_n24.db", (err) => {
 
     // Create the table if it doesn't exist
     db.run(`CREATE TABLE IF NOT EXISTS STATE_TALLY (
-      ID INTEGER PRIMARY KEY,
-      STATE_NAME TEXT,
-      STATE_NAME_HINDI TEXT,
+      S_ID INTEGER PRIMARY KEY,
+      SNAME TEXT,
+      P1 TEXT,
+      S1 INTEGER,
+      P2 TEXT,
+      S2 INTEGER,
+      P3 TEXT,
+      S3 INTEGER,
+      P4 TEXT,
+      S4 INTEGER,
+      P5 TEXT,
+      S5 INTEGER,
+      P6 TEXT,
+      S6 INTEGER,
       TOTAL INTEGER,
-      PARTY1 TEXT,
-      SEATS1 INTEGER,
-      PARTY2 TEXT,
-      SEATS2 INTEGER,
-      PARTY3 TEXT,
-      SEATS3 INTEGER,
-      PARTY4 TEXT,
-      SEATS4 INTEGER,
-      PARTY5 TEXT,
-      SEATS5 INTEGER,
-      PARTY6 TEXT,
-      SEATS6 INTEGER,
       TOTAL_SEATS INTEGER,
-      TYPE TEXT,
-      ACTIVE BOOLEAN,
-      S_ORDER INTEGER
+      LSTDT TEXT
     );`, (err) => {
       if (err) {
         console.error("Error creating table", err.message);
@@ -64,7 +61,7 @@ async function updateLocalDatabase() {
     let pool = await sql.connect(config);
     console.log("Connected to the remote SQL Server");
 
-    let result = await pool.request().query(`SELECT * FROM [ELECTION_2024_N24].[dbo].[STATE_TALLY]`);
+    let result = await pool.request().query(`SELECT * FROM [JKHR_ELEC2024].[dbo].[tbl_SMAST]`);
     let data = result.recordset;
 
     db.serialize(() => {
@@ -72,11 +69,11 @@ async function updateLocalDatabase() {
       db.run("BEGIN TRANSACTION");
 
       // Perform upsert (insert or update) operations
-      let placeholders = data.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(",");
+      let placeholders = data.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(",");
       let flatData = data.reduce((acc, val) => acc.concat(Object.values(val)), []);
-      let sqlInsertOrUpdate = `INSERT INTO STATE_TALLY (ID, STATE_NAME, STATE_NAME_HINDI, TOTAL, PARTY1, SEATS1, PARTY2, SEATS2, PARTY3, SEATS3, PARTY4, SEATS4, PARTY5, SEATS5, PARTY6, SEATS6, TOTAL_SEATS, TYPE, ACTIVE, S_ORDER)
-        VALUES ${placeholders} ON CONFLICT(ID) DO UPDATE SET 
-        STATE_NAME=excluded.STATE_NAME, STATE_NAME_HINDI=excluded.STATE_NAME_HINDI, TOTAL=excluded.TOTAL, PARTY1=excluded.PARTY1, SEATS1=excluded.SEATS1, PARTY2=excluded.PARTY2, SEATS2=excluded.SEATS2, PARTY3=excluded.PARTY3, SEATS3=excluded.SEATS3, PARTY4=excluded.PARTY4, SEATS4=excluded.SEATS4, PARTY5=excluded.PARTY5, SEATS5=excluded.SEATS5, PARTY6=excluded.PARTY6, SEATS6=excluded.SEATS6, TOTAL_SEATS=excluded.TOTAL_SEATS, TYPE=excluded.TYPE, ACTIVE=excluded.ACTIVE, S_ORDER=excluded.S_ORDER`;
+      let sqlInsertOrUpdate = `INSERT INTO STATE_TALLY (S_ID, SNAME, P1, S1, P2, S2, P3, S3, P4, S4, P5, S5, P6, S6, TOTAL, TOTAL_SEATS, LSTDT)
+        VALUES ${placeholders} ON CONFLICT(S_ID) DO UPDATE SET 
+        SNAME=excluded.SNAME, P1=excluded.P1, S1=excluded.S1, P2=excluded.P2, S2=excluded.S2, P3=excluded.P3, S3=excluded.S3, P4=excluded.P4, S4=excluded.S4, P5=excluded.P5, S5=excluded.S5, P6=excluded.P6, S6=excluded.S6, TOTAL=excluded.TOTAL, TOTAL_SEATS=excluded.TOTAL_SEATS, LSTDT=excluded.LSTDT`;
 
       db.run(sqlInsertOrUpdate, flatData, (err) => {
         if (err) {
@@ -86,8 +83,8 @@ async function updateLocalDatabase() {
         }
 
         // Delete rows that are not in the new data
-        let ids = data.map(row => row.ID).join(",");
-        db.run(`DELETE FROM STATE_TALLY WHERE ID NOT IN (${ids})`, (err) => {
+        let ids = data.map(row => row.S_ID).join(",");
+        db.run(`DELETE FROM STATE_TALLY WHERE S_ID NOT IN (${ids})`, (err) => {
           if (err) {
             console.error("Error deleting old data", err.message);
             db.run("ROLLBACK");
@@ -138,4 +135,3 @@ app.get("/data", (req, res) => {
 app.listen(port, () => {
   console.log(`Server is running on http://localhost:${port}`);
 });
-
