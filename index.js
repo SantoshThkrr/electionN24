@@ -118,19 +118,30 @@ cron.schedule("*/15 * * * * *", () => {
 // API to fetch data from the local SQLite database
 app.get("/data", (req, res) => {
   let cachedData = cache.get("data");
+
+  const addStateNameEng = (rows) => {
+    return rows.map((row, index) => ({
+      ...row,
+      SNAME_ENG: index === 0 ? "MAHARASHTRA" : index === 1 ? "JHARKHAND" : "none",
+    }));
+  };
+
   if (cachedData) {
-    res.json({ data: cachedData });
+    // Add SNAME_ENG to cached data before sending the response
+    res.json({ data: addStateNameEng(cachedData) });
   } else {
     db.all("SELECT * FROM STATE_TALLY", [], (err, rows) => {
       if (err) {
         res.status(500).json({ error: err.message });
         return;
       }
-      cache.set("data", rows); // Update the cache
-      res.json({ data: rows });
+      let processedRows = addStateNameEng(rows);
+      cache.set("data", processedRows); // Update the cache with the modified data
+      res.json({ data: processedRows });
     });
   }
 });
+
 
 app.listen(port, () => {
   console.log(`Server is running on http://localhost:${port}`);
