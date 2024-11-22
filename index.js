@@ -129,7 +129,8 @@ app.get("/data", (req, res) => {
     return rows.map((row, index) => ({
       ...row,
       SNAME_ENG: index === 0 ? "MAHARASHTRA" : index === 1 ? "JHARKHAND" : "none",
-      SNAME: index === 0 ? "महाराष्ट्र" : index === 1 ? "झारखंड": "none"
+      SNAME: index === 0 ? "महाराष्ट्र" : index === 1 ? "झारखंड": "none",
+      TOTAL: index === 0 ? "288" : index === 1 ? "81" : "0",
     }));
   };
 
