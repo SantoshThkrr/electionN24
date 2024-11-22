@@ -28,10 +28,9 @@ const db = new sqlite3.Database("election_2024_n24.db", (err) => {
   } else {
     console.log("Connected to the SQLite database.");
 
-    // Create the table if it doesn't exist
+    // Create the table with the new structure
     db.run(`CREATE TABLE IF NOT EXISTS STATE_TALLY (
       S_ID INTEGER PRIMARY KEY,
-      SNAME TEXT,
       P1 TEXT,
       S1 INTEGER,
       P2 TEXT,
@@ -44,9 +43,11 @@ const db = new sqlite3.Database("election_2024_n24.db", (err) => {
       S5 INTEGER,
       P6 TEXT,
       S6 INTEGER,
-      TOTAL INTEGER,
-      TOTAL_SEATS INTEGER,
-      LSTDT TEXT
+      P7 TEXT,
+      S7 INTEGER,
+      P8 TEXT,
+      S8 INTEGER,
+      TOTAL_SEATS INTEGER
     );`, (err) => {
       if (err) {
         console.error("Error creating table", err.message);
@@ -61,19 +62,24 @@ async function updateLocalDatabase() {
     let pool = await sql.connect(config);
     console.log("Connected to the remote SQL Server");
 
-    let result = await pool.request().query(`SELECT * FROM [JKHR_ELEC2024].[dbo].[tbl_SMAST]`);
+    let result = await pool.request().query(`
+      SELECT TOP (1000) [SID] AS S_ID, [P1], [S1], [P2], [S2], [P3], [S3], [P4], [S4], 
+      [P5], [S5], [P6], [S6], [P7], [S7], [P8], [S8], [TOTAL_SEATS] 
+      FROM [JKHR_ELEC2024].[dbo].[tbl_SMAST]
+    `);
     let data = result.recordset;
 
     db.serialize(() => {
-      // Use a transaction to ensure atomicity
       db.run("BEGIN TRANSACTION");
 
       // Perform upsert (insert or update) operations
-      let placeholders = data.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(",");
+      let placeholders = data.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(",");
       let flatData = data.reduce((acc, val) => acc.concat(Object.values(val)), []);
-      let sqlInsertOrUpdate = `INSERT INTO STATE_TALLY (S_ID, SNAME, P1, S1, P2, S2, P3, S3, P4, S4, P5, S5, P6, S6, TOTAL, TOTAL_SEATS, LSTDT)
+      let sqlInsertOrUpdate = `INSERT INTO STATE_TALLY (S_ID, P1, S1, P2, S2, P3, S3, P4, S4, P5, S5, P6, S6, P7, S7, P8, S8, TOTAL_SEATS)
         VALUES ${placeholders} ON CONFLICT(S_ID) DO UPDATE SET 
-        SNAME=excluded.SNAME, P1=excluded.P1, S1=excluded.S1, P2=excluded.P2, S2=excluded.S2, P3=excluded.P3, S3=excluded.S3, P4=excluded.P4, S4=excluded.S4, P5=excluded.P5, S5=excluded.S5, P6=excluded.P6, S6=excluded.S6, TOTAL=excluded.TOTAL, TOTAL_SEATS=excluded.TOTAL_SEATS, LSTDT=excluded.LSTDT`;
+        P1=excluded.P1, S1=excluded.S1, P2=excluded.P2, S2=excluded.S2, P3=excluded.P3, S3=excluded.S3, 
+        P4=excluded.P4, S4=excluded.S4, P5=excluded.P5, S5=excluded.S5, P6=excluded.P6, S6=excluded.S6,
+        P7=excluded.P7, S7=excluded.S7, P8=excluded.P8, S8=excluded.S8, TOTAL_SEATS=excluded.TOTAL_SEATS`;
 
       db.run(sqlInsertOrUpdate, flatData, (err) => {
         if (err) {
@@ -141,7 +147,6 @@ app.get("/data", (req, res) => {
     });
   }
 });
-
 
 app.listen(port, () => {
   console.log(`Server is running on http://localhost:${port}`);
