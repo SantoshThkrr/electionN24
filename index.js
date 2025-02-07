@@ -122,11 +122,31 @@ app.get("/data", (req, res) => {
   let cachedData = cache.get("data");
 
   const addStateNameEng = (rows) => {
+    const getColor = (party) => {
+      switch (party) {
+        case "BJP":
+          return "#F78002";
+        case "CONG":
+          return "#0A2472";
+        case "AAP":
+          return "#019AD9";
+        default:
+          return "#F0F0F0";
+      }
+    };
     return rows.slice(0,2).map((row, index) => ({
       ...row,
       SNAME_ENG: "DELHI",
       SNAME: "दिल्ली",
       TOTAL: "70",
+      TOTAL_SEATS: row.TOTAL_SEATS? row.TOTAL_SEATS : "",
+      STATE_MAP: "/assets/images/state/delhi.png",  
+      C1: getColor(row.P1),
+      C2: getColor(row.P2),
+      C3: getColor(row.P3),
+      C4: getColor(row.P4),
+      C5: getColor(row.P5),
+      C6: getColor(row.P6),
     }));
   };
 
