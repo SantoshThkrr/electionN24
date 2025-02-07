@@ -131,7 +131,7 @@ app.get("/data", (req, res) => {
         case "AAP":
           return "#019AD9";
         default:
-          return "#F0F0F0";
+          return "#84898B";
       }
     };
     return rows.slice(0,2).map((row, index) => ({
