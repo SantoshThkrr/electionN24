@@ -14,7 +14,7 @@ const config = {
   password: "news24@fc23",
   server: "111.93.56.202",
   port: 1433,
-  database: "JKHR_ELEC2024",
+  database: "DELHI_ELEC_2025",
   options: {
     encrypt: false,
     trustServerCertificate: true,
@@ -43,11 +43,7 @@ const db = new sqlite3.Database("election_2024_n24.db", (err) => {
       S5 INTEGER,
       P6 TEXT,
       S6 INTEGER,
-      P7 TEXT,
-      S7 INTEGER,
-      P8 TEXT,
-      S8 INTEGER,
-      TOTAL_SEATS INTEGER
+      TOTAL_SEATS
     );`, (err) => {
       if (err) {
         console.error("Error creating table", err.message);
@@ -63,9 +59,9 @@ async function updateLocalDatabase() {
     console.log("Connected to the remote SQL Server");
 
     let result = await pool.request().query(`
-      SELECT TOP (1000) [SID] AS S_ID, [P1], [S1], [P2], [S2], [P3], [S3], [P4], [S4], 
-      [P5], [S5], [P6], [S6], [P7], [S7], [P8], [S8], [TOTAL_SEATS] 
-      FROM [JKHR_ELEC2024].[dbo].[tbl_SMAST]
+      SELECT TOP (1000) [S_ID], [P1], [S1], [P2], [S2], [P3], [S3], [P4], [S4], 
+      [P5], [S5], [P6], [S6], [TOTAL_SEATS]
+      FROM [DELHI_ELEC_2025].[dbo].[tbl_SMAST]
     `);
     let data = result.recordset;
 
@@ -79,7 +75,7 @@ async function updateLocalDatabase() {
         VALUES ${placeholders} ON CONFLICT(S_ID) DO UPDATE SET 
         P1=excluded.P1, S1=excluded.S1, P2=excluded.P2, S2=excluded.S2, P3=excluded.P3, S3=excluded.S3, 
         P4=excluded.P4, S4=excluded.S4, P5=excluded.P5, S5=excluded.S5, P6=excluded.P6, S6=excluded.S6,
-        P7=excluded.P7, S7=excluded.S7, P8=excluded.P8, S8=excluded.S8, TOTAL_SEATS=excluded.TOTAL_SEATS`;
+        TOTAL_SEATS=excluded.TOTAL_SEATS`;
 
       db.run(sqlInsertOrUpdate, flatData, (err) => {
         if (err) {
@@ -128,9 +124,9 @@ app.get("/data", (req, res) => {
   const addStateNameEng = (rows) => {
     return rows.slice(0,2).map((row, index) => ({
       ...row,
-      SNAME_ENG: index === 0 ? "MAHARASHTRA" : index === 1 ? "JHARKHAND" : "none",
-      SNAME: index === 0 ? "महाराष्ट्र" : index === 1 ? "झारखंड": "none",
-      TOTAL: index === 0 ? "288" : index === 1 ? "81" : "0",
+      SNAME_ENG: "DELHI",
+      SNAME: "दिल्ली",
+      TOTAL: "70",
     }));
   };
 
