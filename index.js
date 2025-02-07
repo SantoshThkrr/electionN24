@@ -169,3 +169,5 @@ app.get("/data", (req, res) => {
 app.listen(port, () => {
   console.log(`Server is running on http://localhost:${port}`);
 });
+
+// sudo systemctl restart news24.service
